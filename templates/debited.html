@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% set active_page = "debited" %}
+{% block title %}Debited — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title" style="color:var(--red);">↓ Debited</div>
+    <div class="page-subtitle">// Money going out of your pocket</div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Stats -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+    <div class="stat-card red">
+        <div class="stat-icon">💸</div>
+        <div class="stat-label">Total Debited</div>
+        <div class="stat-value red" id="totalDebit">₹0.00</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon">📅</div>
+        <div class="stat-label">This Month</div>
+        <div class="stat-value yellow" id="monthDebit">₹0.00</div>
+    </div>
+    <div class="stat-card cyan">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Total Entries</div>
+        <div class="stat-value cyan" id="debitCount">0</div>
+    </div>
+    <div class="stat-card accent">
+        <div class="stat-icon">📉</div>
+        <div class="stat-label">Today's Spend</div>
+        <div class="stat-value accent" id="todayDebit">₹0.00</div>
+    </div>
+</div>
+
+<!-- Category breakdown -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+    <div class="card">
+        <div class="card-title">Category Breakdown</div>
+        <div id="catBreakdown">
+            <div class="empty-state"><div class="empty-state-icon">📊</div><p>No data yet</p></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">Top Spending Categories</div>
+        <div id="topCats"></div>
+    </div>
+</div>
+
+<!-- Transactions -->
+<div class="card">
+    <div class="card-title">All Debit Transactions</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Action</th></tr>
+            </thead>
+            <tbody id="debitBody"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function load() {
+        const [txns, sum, cats] = await apiGetAll([
+            '/api/transactions',
+            '/api/summary',
+            '/api/category-breakdown?type=debit'
+        ]);
+        const debits = txns.filter(t => t.type === 'debit');
+        const todayTotal = debits
+            .filter(t => t.date === todayISO())
+            .reduce((s, t) => s + t.amount, 0);
+
+        setStat('totalDebit', sum.total_debit);
+        setStat('monthDebit', sum.monthly_debit);
+        setStat('debitCount', debits.length, false);
+        setStat('todayDebit', todayTotal);
+
+        renderCategoryBars('catBreakdown', cats, 'debit', '📊', 'No debit data yet');
+        renderTopCategories('topCats', cats, 'debit');
+        renderTransactionRows('debitBody', debits, {
+            emptyIcon: '💸',
+            emptyMessage: 'No debit transactions yet'
+        });
+    }
+
+    function deleteTx(id) {
+        return deleteTransaction(id, load);
+    }
+
+    load();
+</script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% set active_page = "monthly" %}
+{% block title %}Monthly Summary — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">Monthly Summary</div>
+    <div class="page-subtitle">// Month-by-month breakdown of your finances</div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Current month highlight -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px;" id="currentMonthStats"></div>
+
+<!-- Monthly table -->
+<div class="card">
+    <div class="card-title">Month-by-Month History</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Debited</th>
+                    <th>Credited</th>
+                    <th>Net</th>
+                    <th>Transactions</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="monthlyBody">
+                <tr><td colspan="6"><div class="empty-state"><div class="empty-state-icon">⏳</div><p>Loading...</p></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Visual bars -->
+<div class="card" style="margin-top:24px;">
+    <div class="card-title">Visual Comparison (Last 6 Months)</div>
+    <div id="barChart" style="padding-top:10px;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function load() {
+        const months = await apiGet('/api/monthly-breakdown');
+
+        if (months.length === 0) {
+            document.getElementById('currentMonthStats').innerHTML = `
+                <div class="stat-card red"><div class="stat-label">This Month Debit</div><div class="stat-value red">₹0.00</div></div>
+                <div class="stat-card green"><div class="stat-label">This Month Credit</div><div class="stat-value green">₹0.00</div></div>
+                <div class="stat-card accent"><div class="stat-label">Net</div><div class="stat-value accent">₹0.00</div></div>
+            `;
+            document.getElementById('monthlyBody').innerHTML = emptyRow(6, '📅', 'No transaction data yet');
+            document.getElementById('barChart').innerHTML = emptyState(null, 'No data to display');
+            return;
+        }
+
+        // Current month stats
+        const currentMonth = todayISO().slice(0, 7);
+        const curData = months.find(m => m.month === currentMonth) || { debited: 0, credited: 0, count: 0 };
+        const curNet = curData.credited - curData.debited;
+        document.getElementById('currentMonthStats').innerHTML = `
+            <div class="stat-card red">
+                <div class="stat-icon">💸</div>
+                <div class="stat-label">This Month Debit</div>
+                <div class="stat-value red">${formatINR(curData.debited)}</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon">💰</div>
+                <div class="stat-label">This Month Credit</div>
+                <div class="stat-value green">${formatINR(curData.credited)}</div>
+            </div>
+            <div class="stat-card ${curNet >= 0 ? 'green' : 'red'}">
+                <div class="stat-icon">⚖️</div>
+                <div class="stat-label">Net This Month</div>
+                <div class="stat-value ${curNet >= 0 ? 'green' : 'red'}">${formatINR(curNet)}</div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-icon">📊</div>
+                <div class="stat-label">Transactions</div>
+                <div class="stat-value cyan">${curData.count}</div>
+            </div>
+        `;
+
+        // Table
+        document.getElementById('monthlyBody').innerHTML = months.map(m => {
+            const net = m.credited - m.debited;
+            const monthLabel = formatMonth(m.month, 'long');
+            const isCurrentMonth = m.month === currentMonth;
+            return `
+                <tr style="${isCurrentMonth ? 'background:rgba(124,92,252,0.06);' : ''}">
+                    <td>
+                        <span style="font-weight:600;">${monthLabel}</span>
+                        ${isCurrentMonth ? '<span style="font-size:10px;background:rgba(124,92,252,0.15);color:var(--accent);padding:2px 8px;border-radius:99px;margin-left:8px;font-family:var(--mono);">CURRENT</span>' : ''}
+                    </td>
+                    <td style="font-family:var(--mono);color:var(--red);font-weight:600;">${formatINR(m.debited)}</td>
+                    <td style="font-family:var(--mono);color:var(--green);font-weight:600;">${formatINR(m.credited)}</td>
+                    <td style="font-family:var(--mono);font-weight:700;color:${net>=0?'var(--green)':'var(--red)'};">${net>=0?'+':''}${formatINR(net)}</td>
+                    <td style="color:var(--text-dim);">${m.count}</td>
+                    <td>
+                        <span style="font-size:12px;padding:3px 10px;border-radius:99px;${net>=0?'background:rgba(34,201,122,0.12);color:var(--green);':'background:rgba(240,79,106,0.12);color:var(--red);'}">
+                            ${net >= 0 ? '▲ Surplus' : '▼ Deficit'}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        // Bar chart (last 6 months)
+        const chartData = months.slice(0, 6).reverse();
+        if (chartData.length === 0) return;
+        const maxVal = Math.max(...chartData.map(m => Math.max(m.debited, m.credited)), 1);
+
+        document.getElementById('barChart').innerHTML = `
+            <div style="display:flex;gap:16px;align-items:flex-end;height:160px;padding-bottom:30px;position:relative;">
+                ${chartData.map(m => {
+                    const dPct = (m.debited / maxVal * 100).toFixed(1);
+                    const cPct = (m.credited / maxVal * 100).toFixed(1);
+                    const label = formatMonth(m.month);
+                    return `
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
+                            <div style="width:100%;display:flex;gap:3px;align-items:flex-end;height:130px;">
+                                <div style="flex:1;background:rgba(240,79,106,0.6);border-radius:4px 4px 0 0;height:${dPct}%;min-height:2px;transition:height 0.5s ease;" title="Debit: ${formatINR(m.debited)}"></div>
+                                <div style="flex:1;background:rgba(34,201,122,0.6);border-radius:4px 4px 0 0;height:${cPct}%;min-height:2px;transition:height 0.5s ease;" title="Credit: ${formatINR(m.credited)}"></div>
+                            </div>
+                            <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);">${label}</div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+            <div style="display:flex;gap:20px;margin-top:8px;font-size:12px;font-family:var(--mono);">
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;background:rgba(240,79,106,0.6);display:inline-block;"></span>Debit</span>
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;background:rgba(34,201,122,0.6);display:inline-block;"></span>Credit</span>
+            </div>
+        `;
+    }
+
+    load();
+</script>
+{% endblock %}

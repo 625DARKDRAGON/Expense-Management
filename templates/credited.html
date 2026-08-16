@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% set active_page = "credited" %}
+{% block title %}Credited — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title" style="color:var(--green);">↑ Credited</div>
+    <div class="page-subtitle">// Money coming into your pocket</div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Stats -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+    <div class="stat-card green">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Credited</div>
+        <div class="stat-value green" id="totalCredit">₹0.00</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon">📅</div>
+        <div class="stat-label">This Month</div>
+        <div class="stat-value yellow" id="monthCredit">₹0.00</div>
+    </div>
+    <div class="stat-card cyan">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Total Entries</div>
+        <div class="stat-value cyan" id="creditCount">0</div>
+    </div>
+    <div class="stat-card accent">
+        <div class="stat-icon">⚖️</div>
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value accent" id="netBal">₹0.00</div>
+    </div>
+</div>
+
+<!-- Category breakdown -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+    <div class="card">
+        <div class="card-title">Income Sources</div>
+        <div id="catBreakdown">
+            <div class="empty-state"><div class="empty-state-icon">📊</div><p>No data yet</p></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">Top Income Sources</div>
+        <div id="topCats"></div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="card">
+    <div class="card-title">All Credit Transactions</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Action</th></tr>
+            </thead>
+            <tbody id="creditBody"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function load() {
+        const [txns, sum, cats] = await apiGetAll([
+            '/api/transactions',
+            '/api/summary',
+            '/api/category-breakdown?type=credit'
+        ]);
+        const credits = txns.filter(t => t.type === 'credit');
+
+        setStat('totalCredit', sum.total_credit);
+        setStat('monthCredit', sum.monthly_credit);
+        setStat('creditCount', credits.length, false);
+        setSignedStat('netBal', sum.balance);
+
+        renderCategoryBars('catBreakdown', cats, 'credit', '💰', 'No credit data yet');
+        renderTopCategories('topCats', cats, 'credit');
+        renderTransactionRows('creditBody', credits, {
+            emptyIcon: '💰',
+            emptyMessage: 'No credit transactions yet'
+        });
+    }
+
+    function deleteTx(id) {
+        return deleteTransaction(id, load);
+    }
+
+    load();
+</script>
+{% endblock %}
