@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+{% block title %}Dashboard — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">Dashboard</div>
+    <div class="page-subtitle">// Welcome back, {{ user_name }}!</div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Stats -->
+<div class="stats-grid" id="statsGrid">
+    <div class="stat-card green">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Credited</div>
+        <div class="stat-value green" id="totalCredit">₹0.00</div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-icon">💸</div>
+        <div class="stat-label">Total Debited</div>
+        <div class="stat-value red" id="totalDebit">₹0.00</div>
+    </div>
+    <div class="stat-card accent">
+        <div class="stat-icon">⚖️</div>
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value accent" id="netBalance">₹0.00</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon">📅</div>
+        <div class="stat-label">This Month (Debit)</div>
+        <div class="stat-value yellow" id="monthlyDebit">₹0.00</div>
+    </div>
+    <div class="stat-card cyan">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Total Records</div>
+        <div class="stat-value cyan" id="totalRecords">0</div>
+    </div>
+</div>
+
+<!-- Limit progress -->
+<div id="limitsSection" style="display:none; margin-bottom:28px;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;" id="limitsGrid"></div>
+</div>
+
+<!-- Quick Add Transaction -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+    <div class="card">
+        <div class="card-title">Quick Add Transaction</div>
+
+        <div class="type-toggle">
+            <button class="type-btn active-debit" id="btnDebit" onclick="setType('debit')">↓ Debit (Spend)</button>
+            <button class="type-btn" id="btnCredit" onclick="setType('credit')">↑ Credit (Receive)</button>
+        </div>
+        <input type="hidden" id="txType" value="debit">
+
+        <div class="form-group">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" id="txAmount" class="form-control" placeholder="0.00" min="0.01" step="0.01">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select id="txCategory" class="form-control">
+                    <option value="">Select</option>
+                    <option>Food</option><option>Transport</option><option>Entertainment</option>
+                    <option>Utilities</option><option>Health</option><option>Shopping</option>
+                    <option>Salary</option><option>Freelance</option><option>Investment</option><option>Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" id="txDate" class="form-control">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" id="txDesc" class="form-control" placeholder="What was it for?">
+        </div>
+        <button class="btn btn-primary" onclick="addTransaction()" style="width:100%;">Add Transaction</button>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>Recent Transactions</span>
+            <a href="/transactions" style="font-size:12px;color:var(--accent);text-decoration:none;">View all →</a>
+        </div>
+        <div id="recentList">
+            <div class="empty-state"><div class="empty-state-icon">📋</div><p>No transactions yet</p></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let txType = 'debit';
+
+    function setType(type) {
+        txType = type;
+        document.getElementById('txType').value = type;
+        const btnDebit = document.getElementById('btnDebit');
+        const btnCredit = document.getElementById('btnCredit');
+        btnDebit.className = 'type-btn' + (type === 'debit' ? ' active-debit' : '');
+        btnCredit.className = 'type-btn' + (type === 'credit' ? ' active-credit' : '');
+    }
+
+    async function addTransaction() {
+        const amount = parseFloat(document.getElementById('txAmount').value);
+        const category = document.getElementById('txCategory').value;
+        const description = document.getElementById('txDesc').value.trim();
+        const date = document.getElementById('txDate').value;
+
+        if (!amount || amount <= 0) { showAlert('Enter a valid amount', 'error'); return; }
+        if (!category) { showAlert('Select a category', 'error'); return; }
+        if (description.length < 3) { showAlert('Description too short', 'error'); return; }
+        if (!date) { showAlert('Select a date', 'error'); return; }
+
+        try {
+            await apiFetch('/api/transactions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: txType, amount, category, description, date })
+            });
+        } catch (err) {
+            reportError(err);
+            return;
+        }
+
+        showAlert('Transaction added!', 'success');
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txDesc').value = '';
+        document.getElementById('txCategory').value = '';
+        refresh();
+    }
+
+    function refresh() {
+        loadSummary().catch(reportError);
+        loadRecent().catch(reportError);
+    }
+
+    async function loadSummary() {
+        const d = await apiFetch('/api/summary');
+        document.getElementById('totalCredit').textContent = formatINR(d.total_credit);
+        document.getElementById('totalDebit').textContent = formatINR(d.total_debit);
+        document.getElementById('netBalance').textContent = formatINR(d.balance);
+        document.getElementById('netBalance').className = 'stat-value ' + (d.balance >= 0 ? 'green' : 'red');
+        document.getElementById('monthlyDebit').textContent = formatINR(d.monthly_debit);
+        document.getElementById('totalRecords').textContent = d.total_count;
+
+        // Limits
+        const limSection = document.getElementById('limitsSection');
+        const limGrid = document.getElementById('limitsGrid');
+        if (d.daily_limit || d.monthly_limit) {
+            limSection.style.display = 'block';
+            let html = '';
+            if (d.daily_limit) {
+                const pct = Math.min((d.today_debit / d.daily_limit) * 100, 100);
+                const cls = pct < 70 ? 'safe' : pct < 90 ? 'warn' : 'danger';
+                html += `<div class="card">
+                    <div class="stat-label">Daily Limit Progress</div>
+                    <div style="display:flex;justify-content:space-between;margin:8px 0;font-size:13px;">
+                        <span style="color:var(--text-dim)">Spent: ${formatINR(d.today_debit)}</span>
+                        <span>Limit: ${formatINR(d.daily_limit)}</span>
+                    </div>
+                    <div class="progress-bar-wrap"><div class="progress-bar ${cls}" style="width:${pct}%"></div></div>
+                    <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">${pct.toFixed(1)}% used</div>
+                </div>`;
+            }
+            if (d.monthly_limit) {
+                const pct = Math.min((d.monthly_debit / d.monthly_limit) * 100, 100);
+                const cls = pct < 70 ? 'safe' : pct < 90 ? 'warn' : 'danger';
+                html += `<div class="card">
+                    <div class="stat-label">Monthly Limit Progress</div>
+                    <div style="display:flex;justify-content:space-between;margin:8px 0;font-size:13px;">
+                        <span style="color:var(--text-dim)">Spent: ${formatINR(d.monthly_debit)}</span>
+                        <span>Limit: ${formatINR(d.monthly_limit)}</span>
+                    </div>
+                    <div class="progress-bar-wrap"><div class="progress-bar ${cls}" style="width:${pct}%"></div></div>
+                    <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">${pct.toFixed(1)}% used</div>
+                </div>`;
+            }
+            limGrid.innerHTML = html;
+        } else {
+            limSection.style.display = 'none';
+        }
+    }
+
+    async function loadRecent() {
+        const txns = await apiFetch('/api/transactions');
+        const recent = txns.slice(0, 6);
+        const el = document.getElementById('recentList');
+        if (recent.length === 0) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div><p>No transactions yet</p></div>';
+            return;
+        }
+        el.innerHTML = recent.map(t => `
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+                <div style="width:36px;height:36px;border-radius:8px;background:${t.type==='debit'?'rgba(240,79,106,0.1)':'rgba(34,201,122,0.1)'};display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">
+                    ${t.type === 'debit' ? '↓' : '↑'}
+                </div>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.description}</div>
+                    <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);">${t.category} · ${formatDate(t.date)}</div>
+                </div>
+                <div style="font-size:14px;font-weight:700;font-family:var(--mono);color:${t.type==='debit'?'var(--red)':'var(--green)'};">
+                    ${t.type === 'debit' ? '-' : '+'}${formatINR(t.amount)}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Init
+    document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+    refresh();
+</script>
+{% endblock %}
