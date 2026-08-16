@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ExpenseX{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #1a1a24;
+            --surface3: #22222e;
+            --border: rgba(255,255,255,0.07);
+            --border2: rgba(255,255,255,0.12);
+            --text: #e8e8f0;
+            --text-dim: #6b6b80;
+            --text-muted: #3a3a4a;
+            --accent: #7c5cfc;
+            --accent2: #5c8dfc;
+            --green: #22c97a;
+            --red: #f04f6a;
+            --yellow: #f0b429;
+            --cyan: #22d4e0;
+            --font: 'Syne', sans-serif;
+            --mono: 'DM Mono', monospace;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --sidebar-w: 240px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-w);
+            min-height: 100vh;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 100;
+        }
+
+        .sidebar-logo {
+            padding: 28px 24px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-logo .logo-name {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .sidebar-logo .logo-sub {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-top: 2px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            font-family: var(--mono);
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            padding: 12px 12px 6px;
+            text-transform: uppercase;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        .nav-link.active {
+            background: linear-gradient(135deg, rgba(124,92,252,0.18), rgba(92,141,252,0.10));
+            color: var(--text);
+            border: 1px solid rgba(124,92,252,0.25);
+        }
+
+        .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 20%; bottom: 20%;
+            width: 3px;
+            background: linear-gradient(to bottom, var(--accent), var(--accent2));
+            border-radius: 0 4px 4px 0;
+        }
+
+        .nav-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            opacity: 0.7;
+        }
+
+        .nav-link.active .nav-icon { opacity: 1; }
+
+        .sidebar-footer {
+            padding: 16px 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .user-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--surface2);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 600;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: color 0.2s;
+            display: flex;
+        }
+
+        .logout-btn:hover { color: var(--red); }
+
+        /* ── Main Content ── */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            min-height: 100vh;
+            padding: 32px;
+            max-width: calc(100vw - var(--sidebar-w));
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-family: var(--mono);
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        /* ── Stat Cards ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border2);
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0; right: 0;
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            opacity: 0.06;
+            transform: translate(20px, -20px);
+        }
+
+        .stat-card.green::after { background: var(--green); }
+        .stat-card.red::after { background: var(--red); }
+        .stat-card.accent::after { background: var(--accent); }
+        .stat-card.cyan::after { background: var(--cyan); }
+        .stat-card.yellow::after { background: var(--yellow); }
+
+        .stat-label {
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 800;
+            font-family: var(--mono);
+            letter-spacing: -1px;
+        }
+
+        .stat-value.green { color: var(--green); }
+        .stat-value.red { color: var(--red); }
+        .stat-value.accent { color: var(--accent); }
+        .stat-value.cyan { color: var(--cyan); }
+        .stat-value.yellow { color: var(--yellow); }
+
+        .stat-icon {
+            position: absolute;
+            top: 20px; right: 20px;
+            font-size: 22px;
+            opacity: 0.4;
+        }
+
+        /* ── Table ── */
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 10px 14px;
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: var(--surface2); }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td {
+            padding: 12px 14px;
+            font-size: 14px;
+        }
+
+        /* ── Badge ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: var(--mono);
+        }
+
+        .badge-debit { background: rgba(240,79,106,0.15); color: var(--red); }
+        .badge-credit { background: rgba(34,201,122,0.15); color: var(--green); }
+
+        .cat-badge {
+            display: inline-flex;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-family: var(--mono);
+            background: var(--surface3);
+            color: var(--text-dim);
+        }
+
+        /* ── Form ── */
+        .form-group { margin-bottom: 16px; }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-family: var(--mono);
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 14px;
+            font-family: var(--font);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124,92,252,0.15);
+        }
+
+        .form-control option { background: var(--surface2); }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-family: var(--font);
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+        }
+
+        .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+
+        .btn-danger {
+            background: rgba(240,79,106,0.15);
+            color: var(--red);
+            border: 1px solid rgba(240,79,106,0.2);
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover { background: rgba(240,79,106,0.25); }
+
+        .btn-ghost {
+            background: var(--surface2);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover { color: var(--text); background: var(--surface3); }
+
+        /* ── Alert ── */
+        .alert {
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert-success { background: rgba(34,201,122,0.12); border: 1px solid rgba(34,201,122,0.25); color: var(--green); }
+        .alert-error { background: rgba(240,79,106,0.12); border: 1px solid rgba(240,79,106,0.25); color: var(--red); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Empty State ── */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+        .empty-state p { font-size: 14px; color: var(--text-dim); }
+
+        /* ── Progress Bar ── */
+        .progress-bar-wrap {
+            background: var(--surface3);
+            border-radius: 99px;
+            height: 8px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-bar.safe { background: var(--green); }
+        .progress-bar.warn { background: var(--yellow); }
+        .progress-bar.danger { background: var(--red); }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 99px; }
+
+        /* ── Type Selector ── */
+        .type-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text-dim);
+            font-size: 14px;
+            font-family: var(--font);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .type-btn.active-debit {
+            background: rgba(240,79,106,0.15);
+            border-color: rgba(240,79,106,0.35);
+            color: var(--red);
+        }
+
+        .type-btn.active-credit {
+            background: rgba(34,201,122,0.15);
+            border-color: rgba(34,201,122,0.35);
+            color: var(--green);
+        }
+    </style>
+    {% block extra_style %}{% endblock %}
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-name">ExpenseX</div>
+        <div class="logo-sub">// Smart Finance Tracker</div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-label">Main</div>
+        <a href="/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+            Dashboard
+        </a>
+        <a href="/transactions" class="nav-link {% if active_page == 'transactions' %}active{% endif %}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            All Transactions
+        </a>
+
+        <div class="nav-label">Money Flow</div>
+        <a href="/debited" class="nav-link {% if active_page == 'debited' %}active{% endif %}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M19 12l-7 7-7-7"/>
+            </svg>
+            Debited
+        </a>
+        <a href="/credited" class="nav-link {% if active_page == 'credited' %}active{% endif %}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
+            Credited
+        </a>
+        <a href="/monthly" class="nav-link {% if active_page == 'monthly' %}active{% endif %}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+            Monthly Summary
+        </a>
+
+        <div class="nav-label">Control</div>
+        <a href="/limits" class="nav-link {% if active_page == 'limits' %}active{% endif %}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Spending Limits
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar" id="userAvatar">U</div>
+            <div class="user-name" id="sidebarUserName">{{ user_name or 'User' }}</div>
+            <button class="logout-btn" onclick="handleLogout()" title="Logout">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+    {% block content %}{% endblock %}
+</main>
+
+<script>
+    // Set avatar initials
+    const nameEl = document.getElementById('sidebarUserName');
+    const avatarEl = document.getElementById('userAvatar');
+    if (nameEl && avatarEl) {
+        const n = nameEl.textContent.trim();
+        avatarEl.textContent = n ? n[0].toUpperCase() : 'U';
+    }
+
+    async function handleLogout() {
+        if (!confirm('Logout?')) return;
+        try {
+            await apiFetch('/api/logout', { method: 'POST' });
+        } catch (err) {
+            reportError(err);
+        }
+        window.location.href = '/';
+    }
+
+    function showAlert(msg, type = 'success', containerId = 'alertBox') {
+        const el = document.getElementById(containerId);
+        if (!el) {
+            if (type === 'error') alert(msg);
+            return;
+        }
+        el.innerHTML = `<div class="alert alert-${type}">${type === 'success' ? '✓' : '✕'} ${msg}</div>`;
+        setTimeout(() => { if (el) el.innerHTML = ''; }, 4000);
+    }
+
+    // Performs a request and throws an Error carrying a user-readable message on
+    // network failure, a non-2xx status, or an unparsable body.
+    async function apiFetch(url, options) {
+        let res;
+        try {
+            res = await fetch(url, options);
+        } catch (err) {
+            console.error(err);
+            throw new Error('Network error — could not reach the server');
+        }
+        if (res.status === 401) {
+            window.location.href = '/auth';
+            throw new Error('Session expired — please log in again');
+        }
+        let data = null;
+        try {
+            data = await res.json();
+        } catch (err) {
+            if (res.ok) throw new Error('Server returned an invalid response');
+        }
+        if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
+        return data;
+    }
+
+    function reportError(err, containerId = 'alertBox') {
+        console.error(err);
+        showAlert((err && err.message) || 'Something went wrong', 'error', containerId);
+    }
+
+    function formatINR(n) {
+        return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDate(d) {
+        return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

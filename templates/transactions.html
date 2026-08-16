@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% set active_page = "transactions" %}
+{% block title %}All Transactions — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">All Transactions</div>
+    <div class="page-subtitle">// Complete history of all your money movements</div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Filter bar -->
+<div class="card" style="margin-bottom:20px;">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+        <div>
+            <label class="form-label">Filter by Type</label>
+            <select id="filterType" class="form-control" style="width:140px;" onchange="loadTransactions()">
+                <option value="">All</option>
+                <option value="debit">Debit Only</option>
+                <option value="credit">Credit Only</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Filter by Category</label>
+            <select id="filterCat" class="form-control" style="width:160px;" onchange="loadTransactions()">
+                <option value="">All Categories</option>
+                <option>Food</option><option>Transport</option><option>Entertainment</option>
+                <option>Utilities</option><option>Health</option><option>Shopping</option>
+                <option>Salary</option><option>Freelance</option><option>Investment</option><option>Other</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Search</label>
+            <input type="text" id="filterSearch" class="form-control" style="width:200px;" placeholder="Search description..." oninput="loadTransactions()">
+        </div>
+        <button class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+    </div>
+</div>
+
+<!-- Summary strip -->
+<div style="display:flex;gap:16px;margin-bottom:20px;" id="summaryStrip"></div>
+
+<!-- Table -->
+<div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;">
+        <span>Transactions</span>
+        <span id="txCount" style="font-size:12px;color:var(--text-dim);">Loading...</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="txBody">
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">⏳</div><p>Loading...</p></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let allTxns = [];
+
+    async function loadTransactions() {
+        allTxns = await apiFetch('/api/transactions');
+        renderTable();
+    }
+
+    function clearFilters() {
+        document.getElementById('filterType').value = '';
+        document.getElementById('filterCat').value = '';
+        document.getElementById('filterSearch').value = '';
+        renderTable();
+    }
+
+    function renderTable() {
+        const typeF = document.getElementById('filterType').value;
+        const catF = document.getElementById('filterCat').value;
+        const searchF = document.getElementById('filterSearch').value.toLowerCase();
+
+        let filtered = allTxns.filter(t => {
+            if (typeF && t.type !== typeF) return false;
+            if (catF && t.category !== catF) return false;
+            if (searchF && !t.description.toLowerCase().includes(searchF)) return false;
+            return true;
+        });
+
+        document.getElementById('txCount').textContent = `${filtered.length} record${filtered.length !== 1 ? 's' : ''}`;
+
+        // Summary strip
+        const totalD = filtered.filter(t=>t.type==='debit').reduce((s,t)=>s+t.amount,0);
+        const totalC = filtered.filter(t=>t.type==='credit').reduce((s,t)=>s+t.amount,0);
+        document.getElementById('summaryStrip').innerHTML = `
+            <div class="stat-card red" style="flex:1;padding:14px 18px;">
+                <div class="stat-label">Debited</div>
+                <div class="stat-value red" style="font-size:20px;">${formatINR(totalD)}</div>
+            </div>
+            <div class="stat-card green" style="flex:1;padding:14px 18px;">
+                <div class="stat-label">Credited</div>
+                <div class="stat-value green" style="font-size:20px;">${formatINR(totalC)}</div>
+            </div>
+            <div class="stat-card accent" style="flex:1;padding:14px 18px;">
+                <div class="stat-label">Net</div>
+                <div class="stat-value ${totalC-totalD>=0?'green':'red'}" style="font-size:20px;">${formatINR(totalC-totalD)}</div>
+            </div>
+        `;
+
+        const body = document.getElementById('txBody');
+        if (filtered.length === 0) {
+            body.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">🔍</div><p>No transactions found</p></div></td></tr>`;
+            return;
+        }
+
+        body.innerHTML = filtered.map((t, i) => `
+            <tr>
+                <td style="color:var(--text-dim);font-family:var(--mono);font-size:12px;">${i+1}</td>
+                <td style="font-family:var(--mono);font-size:12px;">${formatDate(t.date)}</td>
+                <td><span class="badge badge-${t.type}">${t.type === 'debit' ? '↓ Debit' : '↑ Credit'}</span></td>
+                <td><span class="cat-badge">${t.category}</span></td>
+                <td>${t.description}</td>
+                <td style="font-family:var(--mono);font-weight:700;color:${t.type==='debit'?'var(--red)':'var(--green)'};">
+                    ${t.type==='debit'?'-':'+'}${formatINR(t.amount)}
+                </td>
+                <td>
+                    <button class="btn btn-danger" onclick="deleteTx(${t.id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function deleteTx(id) {
+        if (!confirm('Delete this transaction?')) return;
+        try {
+            await apiFetch('/api/transactions/' + id, { method: 'DELETE' });
+        } catch (err) {
+            reportError(err);
+            return;
+        }
+        showAlert('Deleted!', 'success');
+        loadTransactions().catch(reportError);
+    }
+
+    loadTransactions().catch(reportError);
+</script>
+{% endblock %}
