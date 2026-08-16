@@ -1,0 +1,51 @@
+/* Shared design tokens and base controls used by every dark-theme page. */
+:root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --surface3: #22222e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8f0;
+    --text-dim: #6b6b80;
+    --text-muted: #3a3a4a;
+    --accent: #7c5cfc;
+    --accent2: #5c8dfc;
+    --green: #22c97a;
+    --red: #f04f6a;
+    --yellow: #f0b429;
+    --cyan: #22d4e0;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --sidebar-w: 240px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ── Form controls ── */
+.form-group { margin-bottom: 16px; }
+
+.form-control {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    font-family: var(--font);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-control:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,92,252,0.15);
+}
+.form-control::placeholder { color: var(--text-dim); }
+.form-control option { background: var(--surface2); }
+
+/* ── Alerts ── */
+.alert-success { background: rgba(34,201,122,0.12); border: 1px solid rgba(34,201,122,0.25); color: var(--green); }
+.alert-error { background: rgba(240,79,106,0.12); border: 1px solid rgba(240,79,106,0.25); color: var(--red); }
