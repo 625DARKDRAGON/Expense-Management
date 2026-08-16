@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExpenseX — Smart Finance Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --dark: #0d0d14;
+            --dark2: #16161f;
+            --dark3: #1e1e2a;
+            --accent: #7c5cfc;
+            --accent2: #5c8dfc;
+            --green: #22c97a;
+            --red: #f04f6a;
+            --yellow: #f5a623;
+            --light-bg: #f7f7fb;
+            --light-bg2: #ffffff;
+            --light-border: #e8e8f0;
+            --text-dark: #12121a;
+            --text-mid: #3a3a52;
+            --text-dim: #8888a4;
+            --nav-h: 68px;
+            --font-display: 'Syne', sans-serif;
+            --font-mono: 'DM Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-display);
+            background: var(--light-bg);
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+
+        /* ══════════════════════════════
+           NAVBAR
+        ══════════════════════════════ */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: var(--nav-h);
+            background: var(--dark);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .nav-logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 800;
+            color: white;
+            font-family: var(--font-mono);
+        }
+
+        .nav-logo-name {
+            font-size: 20px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 40%, rgba(255,255,255,0.5));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: rgba(255,255,255,0.6);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-links a:hover { color: white; background: rgba(255,255,255,0.07); }
+        .nav-links a.active { color: white; }
+
+        .nav-cta {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-nav-login {
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: var(--font-display);
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: transparent;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-nav-login:hover { background: rgba(255,255,255,0.08); color: white; }
+
+        .btn-nav-register {
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: var(--font-display);
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-nav-register:hover { opacity: 0.88; transform: translateY(-1px); }
+
+        /* ══════════════════════════════
+           SECTIONS BASE
+        ══════════════════════════════ */
+        section {
+            padding: 100px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        section.full-width {
+            max-width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .section-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+
+        .section-tag::before {
+            content: '';
+            width: 20px;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .section-title {
+            font-size: 42px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            line-height: 1.15;
+            color: var(--text-dark);
+            margin-bottom: 16px;
+        }
+
+        .section-sub {
+            font-size: 17px;
+            color: var(--text-dim);
+            line-height: 1.7;
+            max-width: 560px;
+        }
+
+        /* ══════════════════════════════
+           HERO
+        ══════════════════════════════ */
+        #home {
+            padding-top: calc(var(--nav-h) + 80px);
+            padding-bottom: 80px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-left: 40px;
+            padding-right: 40px;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(124,92,252,0.1);
+            border: 1px solid rgba(124,92,252,0.2);
+            border-radius: 99px;
+            padding: 5px 14px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--accent);
+            margin-bottom: 20px;
+            animation: fadeUp 0.6s ease both;
+        }
+
+        .hero-eyebrow-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .hero-title {
+            font-size: 56px;
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.08;
+            color: var(--text-dark);
+            margin-bottom: 20px;
+            animation: fadeUp 0.6s ease 0.1s both;
+        }
+
+        .hero-title span {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-desc {
+            font-size: 17px;
+            color: var(--text-dim);
+            line-height: 1.7;
+            margin-bottom: 32px;
+            animation: fadeUp 0.6s ease 0.2s both;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            animation: fadeUp 0.6s ease 0.3s both;
+        }
+
+        .btn-hero-primary {
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: var(--font-display);
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 8px 24px rgba(124,92,252,0.3);
+        }
+
+        .btn-hero-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(124,92,252,0.4); }
+
+        .btn-hero-secondary {
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: var(--font-display);
+            font-weight: 600;
+            background: white;
+            color: var(--text-dark);
+            border: 1.5px solid var(--light-border);
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-hero-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+        .hero-stats {
+            display: flex;
+            gap: 32px;
+            margin-top: 40px;
+            padding-top: 32px;
+            border-top: 1px solid var(--light-border);
+            animation: fadeUp 0.6s ease 0.4s both;
+        }
+
+        .hero-stat-val {
+            font-size: 26px;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            color: var(--text-dark);
+        }
+
+        .hero-stat-label {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        /* Hero visual */
+        .hero-visual {
+            animation: fadeUp 0.6s ease 0.2s both;
+            position: relative;
+        }
+
+        .hero-card-mockup {
+            background: var(--dark);
+            border-radius: 20px;
+            padding: 28px;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.18);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-card-mockup::before {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 200px; height: 200px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.06;
+            filter: blur(40px);
+        }
+
+        .mock-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .mock-title {
+            font-size: 13px;
+            font-family: var(--font-mono);
+            color: rgba(255,255,255,0.4);
+            letter-spacing: 1px;
+        }
+
+        .mock-dots { display: flex; gap: 5px; }
+        .mock-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .mock-dot:nth-child(1) { background: #f04f6a; }
+        .mock-dot:nth-child(2) { background: #f5a623; }
+        .mock-dot:nth-child(3) { background: #22c97a; }
+
+        .mock-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .mock-stat {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .mock-stat-label { font-size: 10px; color: rgba(255,255,255,0.35); font-family: var(--font-mono); margin-bottom: 6px; }
+        .mock-stat-val { font-size: 20px; font-weight: 800; font-family: var(--font-mono); }
+        .mock-stat-val.green { color: var(--green); }
+        .mock-stat-val.red { color: var(--red); }
+        .mock-stat-val.accent { color: var(--accent); }
+        .mock-stat-val.yellow { color: var(--yellow); }
+
+        .mock-rows { display: flex; flex-direction: column; gap: 8px; }
+
+        .mock-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .mock-row-icon {
+            width: 30px; height: 30px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .mock-row-desc { flex: 1; font-size: 11px; color: rgba(255,255,255,0.6); }
+        .mock-row-amt { font-size: 12px; font-family: var(--font-mono); font-weight: 700; }
+
+        /* Floating badges */
+        .float-badge {
+            position: absolute;
+            background: white;
+            border-radius: 12px;
+            padding: 10px 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .float-badge-1 { top: -20px; right: -20px; animation-delay: 0s; }
+        .float-badge-2 { bottom: 40px; left: -30px; animation-delay: 1.5s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* ══════════════════════════════
+           FEATURES
+        ══════════════════════════════ */
+        #about-project {
+            background: white;
+            max-width: 100%;
+            padding: 100px 40px;
+        }
+
+        #about-project .inner {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-top: 56px;
+        }
+
+        .feature-card {
+            background: var(--light-bg);
+            border: 1.5px solid var(--light-border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(124,92,252,0.04), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feature-card:hover { border-color: rgba(124,92,252,0.3); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.06); }
+        .feature-card:hover::before { opacity: 1; }
+
+        .feature-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            margin-bottom: 16px;
+        }
+
+        .feature-title { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: var(--text-dark); }
+        .feature-desc { font-size: 14px; color: var(--text-dim); line-height: 1.7; }
+
+        /* ══════════════════════════════
+           HOW IT WORKS
+        ══════════════════════════════ */
+        #about-us {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 100px 40px;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            margin-top: 56px;
+            position: relative;
+        }
+
+        .steps-grid::before {
+            content: '';
+            position: absolute;
+            top: 28px;
+            left: calc(12.5% + 24px);
+            right: calc(12.5% + 24px);
+            height: 2px;
+            background: linear-gradient(to right, var(--accent), var(--accent2));
+            opacity: 0.2;
+        }
+
+        .step-card {
+            text-align: center;
+            padding: 28px 20px;
+            background: white;
+            border: 1.5px solid var(--light-border);
+            border-radius: 16px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .step-card:hover { border-color: rgba(124,92,252,0.3); transform: translateY(-4px); }
+
+        .step-num {
+            width: 52px; height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            font-size: 20px;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 8px 20px rgba(124,92,252,0.3);
+        }
+
+        .step-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+        .step-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+
+        /* ══════════════════════════════
+           PROBLEM STATEMENT STRIP
+        ══════════════════════════════ */
+        .problem-strip {
+            background: var(--dark);
+            padding: 80px 40px;
+        }
+
+        .problem-strip .inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .problem-strip .section-title { color: white; }
+        .problem-strip .section-tag { color: var(--yellow); }
+        .problem-strip .section-tag::before { background: var(--yellow); }
+
+        .problem-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .problem-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+        }
+
+        .problem-item-icon {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .problem-item-text { font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.6; }
+        .problem-item-text strong { color: white; display: block; margin-bottom: 2px; }
+
+        .solution-points {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .solution-point {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            color: rgba(255,255,255,0.75);
+        }
+
+        .solution-point::before {
+            content: '✓';
+            width: 24px; height: 24px;
+            background: rgba(34,201,122,0.15);
+            border: 1px solid rgba(34,201,122,0.3);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+            color: var(--green);
+            flex-shrink: 0;
+        }
+
+        /* ══════════════════════════════
+           CONTACT
+        ══════════════════════════════ */
+        #contact {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 100px 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: start;
+        }
+
+        .contact-info { display: flex; flex-direction: column; gap: 20px; margin-top: 32px; }
+
+        .contact-item {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            padding: 16px 20px;
+            background: white;
+            border: 1.5px solid var(--light-border);
+            border-radius: 12px;
+        }
+
+        .contact-item-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            background: rgba(124,92,252,0.1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .contact-item-label { font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+        .contact-item-val { font-size: 14px; font-weight: 600; color: var(--text-dark); }
+
+        .contact-form {
+            background: white;
+            border: 1.5px solid var(--light-border);
+            border-radius: 20px;
+            padding: 32px;
+        }
+
+        .contact-form-title { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--light-bg);
+            border: 1.5px solid var(--light-border);
+            border-radius: 8px;
+            color: var(--text-dark);
+            font-size: 14px;
+            font-family: var(--font-display);
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus { outline: none; border-color: var(--accent); }
+        textarea.form-control { resize: vertical; min-height: 100px; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: var(--font-display);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 4px;
+        }
+
+        .btn-submit:hover { opacity: 0.88; transform: translateY(-1px); }
+
+        /* ══════════════════════════════
+           CTA STRIP
+        ══════════════════════════════ */
+        .cta-strip {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            padding: 80px 40px;
+            text-align: center;
+        }
+
+        .cta-strip h2 {
+            font-size: 40px;
+            font-weight: 800;
+            color: white;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+        }
+
+        .cta-strip p { font-size: 17px; color: rgba(255,255,255,0.8); margin-bottom: 32px; }
+
+        .cta-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+        .btn-cta-white {
+            padding: 14px 32px;
+            background: white;
+            color: var(--accent);
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: var(--font-display);
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-cta-white:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+
+        .btn-cta-outline {
+            padding: 14px 32px;
+            background: transparent;
+            color: white;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: var(--font-display);
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-cta-outline:hover { border-color: white; background: rgba(255,255,255,0.1); }
+
+        /* ══════════════════════════════
+           FOOTER
+        ══════════════════════════════ */
+        footer {
+            background: var(--dark);
+            padding: 40px;
+            text-align: center;
+        }
+
+        .footer-logo {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+        }
+
+        .footer-text {
+            font-size: 13px;
+            color: rgba(255,255,255,0.3);
+            font-family: var(--font-mono);
+        }
+
+        /* ══════════════════════════════
+           ANIMATIONS
+        ══════════════════════════════ */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ══════════════════════════════
+           MOBILE
+        ══════════════════════════════ */
+        @media (max-width: 900px) {
+            #home { grid-template-columns: 1fr; }
+            .hero-visual { display: none; }
+            .hero-title { font-size: 38px; }
+            .features-grid { grid-template-columns: 1fr; }
+            .steps-grid { grid-template-columns: 1fr 1fr; }
+            .problem-strip .inner { grid-template-columns: 1fr; }
+            #contact { grid-template-columns: 1fr; }
+            nav { padding: 0 20px; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ NAVBAR ══ -->
+<nav>
+    <a href="#home" class="nav-logo">
+        <div class="nav-logo-icon">₹</div>
+        <span class="nav-logo-name">ExpenseX</span>
+    </a>
+
+    <ul class="nav-links">
+        <li><a href="#home" class="active">Home</a></li>
+        <li><a href="#about-project">About Project</a></li>
+        <li><a href="#about-us">About Us</a></li>
+        <li><a href="#contact">Contact</a></li>
+    </ul>
+
+    <div class="nav-cta">
+        <a href="/auth" class="btn-nav-login">Login</a>
+        <a href="/auth" class="btn-nav-register">Register →</a>
+    </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section id="home">
+    <div class="hero-left">
+        <div class="hero-eyebrow">
+            <div class="hero-eyebrow-dot"></div>
+            Smart Finance Tracker for Everyone
+        </div>
+        <h1 class="hero-title">Track Every <span>Rupee</span>, Every Day</h1>
+        <p class="hero-desc">
+            ExpenseX helps you take full control of your finances — track spending, monitor income, set smart limits, and understand where your money really goes.
+        </p>
+        <div class="hero-actions">
+            <a href="/auth" class="btn-hero-primary">Get Started Free →</a>
+            <a href="#about-project" class="btn-hero-secondary">Learn More</a>
+        </div>
+        <div class="hero-stats">
+            <div>
+                <div class="hero-stat-val">100%</div>
+                <div class="hero-stat-label">Free to Use</div>
+            </div>
+            <div>
+                <div class="hero-stat-val">6+</div>
+                <div class="hero-stat-label">Smart Pages</div>
+            </div>
+            <div>
+                <div class="hero-stat-val">∞</div>
+                <div class="hero-stat-label">Transactions</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Mockup -->
+    <div class="hero-visual">
+        <div class="float-badge float-badge-1">
+            <span style="color:#22c97a;font-size:16px;">↑</span>
+            <span style="font-size:13px;">+₹12,000 credited</span>
+        </div>
+        <div class="hero-card-mockup">
+            <div class="mock-header">
+                <div class="mock-dots">
+                    <div class="mock-dot"></div>
+                    <div class="mock-dot"></div>
+                    <div class="mock-dot"></div>
+                </div>
+                <div class="mock-title">DASHBOARD // APRIL 2026</div>
+            </div>
+            <div class="mock-stats">
+                <div class="mock-stat">
+                    <div class="mock-stat-label">TOTAL CREDITED</div>
+                    <div class="mock-stat-val green">₹45,200</div>
+                </div>
+                <div class="mock-stat">
+                    <div class="mock-stat-label">TOTAL DEBITED</div>
+                    <div class="mock-stat-val red">₹28,450</div>
+                </div>
+                <div class="mock-stat">
+                    <div class="mock-stat-label">NET BALANCE</div>
+                    <div class="mock-stat-val accent">₹16,750</div>
+                </div>
+                <div class="mock-stat">
+                    <div class="mock-stat-label">THIS MONTH</div>
+                    <div class="mock-stat-val yellow">₹8,200</div>
+                </div>
+            </div>
+            <div class="mock-rows">
+                <div class="mock-row">
+                    <div class="mock-row-icon" style="background:rgba(34,201,122,0.1);">🍔</div>
+                    <div class="mock-row-desc">Zomato Order</div>
+                    <div class="mock-row-amt" style="color:#f04f6a;">-₹349</div>
+                </div>
+                <div class="mock-row">
+                    <div class="mock-row-icon" style="background:rgba(92,141,252,0.1);">💼</div>
+                    <div class="mock-row-desc">Freelance Payment</div>
+                    <div class="mock-row-amt" style="color:#22c97a;">+₹5,000</div>
+                </div>
+                <div class="mock-row">
+                    <div class="mock-row-icon" style="background:rgba(245,166,35,0.1);">🚗</div>
+                    <div class="mock-row-desc">Ola Cab</div>
+                    <div class="mock-row-amt" style="color:#f04f6a;">-₹180</div>
+                </div>
+            </div>
+        </div>
+        <div class="float-badge float-badge-2">
+            <span style="color:#f04f6a;font-size:16px;">🛡️</span>
+            <span style="font-size:13px;">Daily limit: 72% used</span>
+        </div>
+    </div>
+</section>
+
+<!-- ══ ABOUT PROJECT / FEATURES ══ -->
+<div id="about-project">
+    <div class="inner">
+        <div class="reveal">
+            <div class="section-tag">About The Project</div>
+            <h2 class="section-title">Everything You Need to<br>Manage Your Money</h2>
+            <p class="section-sub">ExpenseX is a full-stack finance management web app built with Python Flask and SQLite — designed to make personal budgeting simple, visual, and powerful.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card reveal">
+                <div class="feature-icon" style="background:rgba(240,79,106,0.1);">💸</div>
+                <div class="feature-title">Debit Tracking</div>
+                <div class="feature-desc">Log every rupee you spend with category tagging — Food, Transport, Shopping, Health and more. See exactly where your money goes.</div>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon" style="background:rgba(34,201,122,0.1);">💰</div>
+                <div class="feature-title">Credit Tracking</div>
+                <div class="feature-desc">Record all income sources — salary, freelance, investments. Get a complete picture of money flowing into your pocket.</div>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon" style="background:rgba(124,92,252,0.1);">📅</div>
+                <div class="feature-title">Monthly Summary</div>
+                <div class="feature-desc">View month-by-month breakdowns with visual bar charts. Spot trends, compare months and understand your spending patterns.</div>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon" style="background:rgba(245,166,35,0.1);">🛡️</div>
+                <div class="feature-title">Spending Limits</div>
+                <div class="feature-desc">Set daily or monthly spending limits. ExpenseX will automatically block transactions that would exceed your budget — before it's too late.</div>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon" style="background:rgba(92,212,224,0.1);">🔍</div>
+                <div class="feature-title">Smart Filters</div>
+                <div class="feature-desc">Filter your full transaction history by type, category, or search by description. Find any transaction instantly.</div>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon" style="background:rgba(92,141,252,0.1);">🔐</div>
+                <div class="feature-title">Secure Accounts</div>
+                <div class="feature-desc">Each user gets a private, secure account with password hashing. Your financial data stays yours — always.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ PROBLEM STATEMENT ══ -->
+<div class="problem-strip">
+    <div class="inner">
+        <div class="reveal">
+            <div class="section-tag" style="color:var(--yellow);">
+                <span style="background:var(--yellow);width:20px;height:2px;border-radius:2px;display:inline-block;margin-right:8px;"></span>
+                Problem Statement
+            </div>
+            <h2 class="section-title" style="color:white;">Why People Lose Track<br>of Their Money</h2>
+            <p style="color:rgba(255,255,255,0.5);font-size:15px;line-height:1.7;margin-top:12px;max-width:420px;">
+                Most people have no idea where their salary goes by the end of the month. ExpenseX was built to solve exactly this.
+            </p>
+            <div class="problem-list" style="margin-top:28px;">
+                <div class="problem-item">
+                    <div class="problem-item-icon" style="background:rgba(240,79,106,0.15);">😰</div>
+                    <div class="problem-item-text">
+                        <strong>No Visibility</strong>
+                        People spend impulsively without knowing their monthly totals until it's too late.
+                    </div>
+                </div>
+                <div class="problem-item">
+                    <div class="problem-item-icon" style="background:rgba(245,166,35,0.15);">📊</div>
+                    <div class="problem-item-text">
+                        <strong>No Budget Enforcement</strong>
+                        Setting a budget in your head doesn't work. You need a system that actually stops you.
+                    </div>
+                </div>
+                <div class="problem-item">
+                    <div class="problem-item-icon" style="background:rgba(92,141,252,0.15);">📱</div>
+                    <div class="problem-item-text">
+                        <strong>Complex Apps</strong>
+                        Existing finance apps are bloated and confusing. ExpenseX is built to be simple and fast.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="reveal">
+            <div style="font-size:13px;font-family:var(--font-mono);color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:2px;margin-bottom:24px;">ExpenseX solves this by —</div>
+            <div class="solution-points">
+                <div class="solution-point">Real-time tracking of every debit and credit transaction</div>
+                <div class="solution-point">Automatic blocking when you hit daily or monthly limits</div>
+                <div class="solution-point">Category-wise breakdown so you know your top spending areas</div>
+                <div class="solution-point">Monthly history with visual comparison charts</div>
+                <div class="solution-point">Simple, clean UI that takes seconds to use</div>
+                <div class="solution-point">Secure login — your data is always private</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ ABOUT US / HOW IT WORKS ══ -->
+<section id="about-us">
+    <div class="reveal">
+        <div class="section-tag">About Us</div>
+        <h2 class="section-title">How ExpenseX Works</h2>
+        <p class="section-sub">Get started in minutes. No complicated setup — just register, log transactions, and take control of your finances.</p>
+    </div>
+    <div class="steps-grid">
+        <div class="step-card reveal">
+            <div class="step-num">1</div>
+            <div class="step-title">Create Account</div>
+            <div class="step-desc">Register with your name, email and password. Your account is private and secure with salted password hashing.</div>
+        </div>
+        <div class="step-card reveal">
+            <div class="step-num">2</div>
+            <div class="step-title">Add Transactions</div>
+            <div class="step-desc">Log debit (spending) and credit (income) transactions with category, description and date. Takes 10 seconds.</div>
+        </div>
+        <div class="step-card reveal">
+            <div class="step-num">3</div>
+            <div class="step-title">Set Your Limits</div>
+            <div class="step-desc">Go to Spending Limits and set a daily or monthly budget. ExpenseX will guard you from overspending automatically.</div>
+        </div>
+        <div class="step-card reveal">
+            <div class="step-num">4</div>
+            <div class="step-title">Analyse & Improve</div>
+            <div class="step-desc">View monthly summaries, category breakdowns and balance reports. Understand your habits and improve your savings.</div>
+        </div>
+    </div>
+
+    <!-- Team -->
+    <div style="margin-top:72px;" class="reveal">
+        <div class="section-tag">The Team</div>
+        <h2 class="section-title" style="font-size:32px;">Built by Students, for Everyone</h2>
+        <p class="section-sub">ExpenseX is a mini project developed by Computer Engineering students at SPPU as part of their academic curriculum.</p>
+        <div style="display:flex;gap:20px;margin-top:32px;flex-wrap:wrap;">
+            <div style="background:white;border:1.5px solid var(--light-border);border-radius:16px;padding:24px 28px;display:flex;align-items:center;gap:16px;min-width:260px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:white;">B</div>
+                <div>
+                    <div style="font-weight:700;font-size:16px;">Developer</div>
+                    <div style="font-size:13px;color:var(--text-dim);font-family:var(--font-mono);">TE Computer Engineering · SPPU</div>
+                </div>
+            </div>
+            <div style="background:white;border:1.5px solid var(--light-border);border-radius:16px;padding:24px 28px;display:flex;align-items:center;gap:16px;min-width:260px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--green),#0ea96a);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:white;">C</div>
+                <div>
+                    <div style="font-weight:700;font-size:16px;">Co-Developer</div>
+                    <div style="font-size:13px;color:var(--text-dim);font-family:var(--font-mono);">TE Computer Engineering · SPPU</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<div style="background:white;">
+<section id="contact">
+    <div class="reveal">
+        <div class="section-tag">Contact</div>
+        <h2 class="section-title">Get in Touch</h2>
+        <p class="section-sub">Have questions about ExpenseX? We'd love to hear from you.</p>
+        <div class="contact-info">
+            <div class="contact-item">
+                <div class="contact-item-icon">📧</div>
+                <div>
+                    <div class="contact-item-label">Email</div>
+                    <div class="contact-item-val">contact@expensex.in</div>
+                </div>
+            </div>
+            <div class="contact-item">
+                <div class="contact-item-icon">📍</div>
+                <div>
+                    <div class="contact-item-label">Location</div>
+                    <div class="contact-item-val">Pune, Maharashtra, India</div>
+                </div>
+            </div>
+            <div class="contact-item">
+                <div class="contact-item-icon">🎓</div>
+                <div>
+                    <div class="contact-item-label">Institution</div>
+                    <div class="contact-item-val">SPPU — Computer Engineering</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="contact-form reveal">
+        <div class="contact-form-title">Send a Message</div>
+        <div class="form-group">
+            <label class="form-label">Your Name</label>
+            <input type="text" class="form-control" placeholder="Enter your name" id="c_name">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" placeholder="your@email.com" id="c_email">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Message</label>
+            <textarea class="form-control" placeholder="Your message here..." id="c_msg"></textarea>
+        </div>
+        <button class="btn-submit" onclick="sendMessage()">Send Message →</button>
+        <div id="contactAlert" style="margin-top:12px;"></div>
+    </div>
+</section>
+</div>
+
+<!-- ══ CTA STRIP ══ -->
+<div class="cta-strip">
+    <h2>Ready to Take Control?</h2>
+    <p>Join ExpenseX today and never lose track of your money again.</p>
+    <div class="cta-btns">
+        <a href="/auth" class="btn-cta-white">Create Free Account</a>
+        <a href="#about-project" class="btn-cta-outline">Learn More</a>
+    </div>
+</div>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+    <div class="footer-logo">ExpenseX</div>
+    <div class="footer-text">// Built with Flask + SQLite · SPPU Computer Engineering Mini Project · 2026</div>
+</footer>
+
+<script>
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry, i) => {
+            if (entry.isIntersecting) {
+                setTimeout(() => entry.target.classList.add('visible'), i * 80);
+            }
+        });
+    }, { threshold: 0.1 });
+    reveals.forEach(el => observer.observe(el));
+
+    // Active nav link on scroll
+    const sections = ['home', 'about-project', 'about-us', 'contact'];
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && window.scrollY >= el.offsetTop - 100) current = id;
+        });
+        document.querySelectorAll('.nav-links a').forEach(a => {
+            a.classList.remove('active');
+            if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+        });
+    });
+
+    // Contact form
+    function sendMessage() {
+        const name = document.getElementById('c_name').value.trim();
+        const email = document.getElementById('c_email').value.trim();
+        const msg = document.getElementById('c_msg').value.trim();
+        const alertEl = document.getElementById('contactAlert');
+
+        if (!name || !email || !msg) {
+            alertEl.innerHTML = '<div style="padding:10px 14px;background:rgba(240,79,106,0.1);border:1px solid rgba(240,79,106,0.25);border-radius:8px;color:#f04f6a;font-size:13px;">Please fill all fields.</div>';
+            return;
+        }
+        alertEl.innerHTML = '<div style="padding:10px 14px;background:rgba(34,201,122,0.1);border:1px solid rgba(34,201,122,0.25);border-radius:8px;color:#22c97a;font-size:13px;">✓ Message sent! We\'ll get back to you soon.</div>';
+        document.getElementById('c_name').value = '';
+        document.getElementById('c_email').value = '';
+        document.getElementById('c_msg').value = '';
+        setTimeout(() => alertEl.innerHTML = '', 4000);
+    }
+</script>
+</body>
+</html>
