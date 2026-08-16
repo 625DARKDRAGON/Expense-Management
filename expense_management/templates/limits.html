@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% set active_page = "limits" %}
+{% block title %}Spending Limits — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">🛡️ Spending Limits</div>
+    <div class="page-subtitle">// Set daily and monthly budget limits to control your spending</div>
+</div>
+
+<div id="alertBox"></div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+    <!-- Set Limits Form -->
+    <div class="card">
+        <div class="card-title">Set Your Limits</div>
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:20px;line-height:1.6;">
+            When a debit transaction exceeds your set limit, it will be blocked automatically. Leave blank to remove a limit.
+        </p>
+
+        <div class="form-group">
+            <label class="form-label">Daily Spending Limit (₹)</label>
+            <input type="number" id="dailyLimitInput" class="form-control" placeholder="e.g. 1000 (leave blank to disable)" min="1" step="0.01">
+            <div style="font-size:12px;color:var(--text-dim);margin-top:5px;font-family:var(--mono);">Max you can spend in a single day</div>
+        </div>
+
+        <div class="form-group" style="margin-top:20px;">
+            <label class="form-label">Monthly Spending Limit (₹)</label>
+            <input type="number" id="monthlyLimitInput" class="form-control" placeholder="e.g. 10000 (leave blank to disable)" min="1" step="0.01">
+            <div style="font-size:12px;color:var(--text-dim);margin-top:5px;font-family:var(--mono);">Max you can spend in a calendar month</div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveLimits()" style="width:100%;margin-top:8px;">
+            Save Limits
+        </button>
+
+        <button class="btn btn-ghost" onclick="clearLimits()" style="width:100%;margin-top:10px;">
+            Clear All Limits
+        </button>
+    </div>
+
+    <!-- Current Status -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card" id="dailyCard">
+            <div class="card-title">Daily Limit Status</div>
+            <div id="dailyStatus">
+                <div class="empty-state"><div class="empty-state-icon">🔓</div><p>No daily limit set</p></div>
+            </div>
+        </div>
+
+        <div class="card" id="monthlyCard">
+            <div class="card-title">Monthly Limit Status</div>
+            <div id="monthlyStatus">
+                <div class="empty-state"><div class="empty-state-icon">🔓</div><p>No monthly limit set</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Info box -->
+<div class="card" style="margin-top:24px;border-color:rgba(124,92,252,0.25);background:rgba(124,92,252,0.05);">
+    <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="font-size:24px;">ℹ️</div>
+        <div>
+            <div style="font-weight:700;margin-bottom:6px;">How Limits Work</div>
+            <div style="font-size:13px;color:var(--text-dim);line-height:1.7;">
+                • Limits apply only to <span style="color:var(--red);">debit (spending)</span> transactions.<br>
+                • If adding a debit would exceed your daily or monthly limit, the transaction is blocked.<br>
+                • Credit transactions are never blocked by limits.<br>
+                • You can update or remove limits at any time.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function loadLimits() {
+        const [limRes, sumRes] = await Promise.all([
+            fetch('/api/limits'),
+            fetch('/api/summary')
+        ]);
+        const lim = await limRes.json();
+        const sum = await sumRes.json();
+
+        // Pre-fill inputs
+        if (lim.daily_limit) document.getElementById('dailyLimitInput').value = lim.daily_limit;
+        if (lim.monthly_limit) document.getElementById('monthlyLimitInput').value = lim.monthly_limit;
+
+        // Daily status
+        if (lim.daily_limit) {
+            const pct = Math.min((sum.today_debit / lim.daily_limit) * 100, 100);
+            const cls = pct < 70 ? 'safe' : pct < 90 ? 'warn' : 'danger';
+            const remaining = Math.max(lim.daily_limit - sum.today_debit, 0);
+            document.getElementById('dailyStatus').innerHTML = `
+                <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+                    <div>
+                        <div style="font-size:22px;font-weight:800;font-family:var(--mono);color:var(--red);">${formatINR(sum.today_debit)}</div>
+                        <div style="font-size:12px;color:var(--text-dim);font-family:var(--mono);">spent today</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:22px;font-weight:800;font-family:var(--mono);">${formatINR(lim.daily_limit)}</div>
+                        <div style="font-size:12px;color:var(--text-dim);font-family:var(--mono);">daily limit</div>
+                    </div>
+                </div>
+                <div class="progress-bar-wrap" style="height:12px;">
+                    <div class="progress-bar ${cls}" style="width:${pct}%"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-family:var(--mono);">
+                    <span style="color:var(--text-dim);">${pct.toFixed(1)}% used</span>
+                    <span style="color:${remaining>0?'var(--green)':'var(--red)'};">${remaining > 0 ? formatINR(remaining) + ' left' : 'LIMIT REACHED'}</span>
+                </div>
+            `;
+        } else {
+            document.getElementById('dailyStatus').innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔓</div><p>No daily limit set</p></div>';
+        }
+
+        // Monthly status
+        if (lim.monthly_limit) {
+            const pct = Math.min((sum.monthly_debit / lim.monthly_limit) * 100, 100);
+            const cls = pct < 70 ? 'safe' : pct < 90 ? 'warn' : 'danger';
+            const remaining = Math.max(lim.monthly_limit - sum.monthly_debit, 0);
+            document.getElementById('monthlyStatus').innerHTML = `
+                <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+                    <div>
+                        <div style="font-size:22px;font-weight:800;font-family:var(--mono);color:var(--red);">${formatINR(sum.monthly_debit)}</div>
+                        <div style="font-size:12px;color:var(--text-dim);font-family:var(--mono);">spent this month</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:22px;font-weight:800;font-family:var(--mono);">${formatINR(lim.monthly_limit)}</div>
+                        <div style="font-size:12px;color:var(--text-dim);font-family:var(--mono);">monthly limit</div>
+                    </div>
+                </div>
+                <div class="progress-bar-wrap" style="height:12px;">
+                    <div class="progress-bar ${cls}" style="width:${pct}%"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-family:var(--mono);">
+                    <span style="color:var(--text-dim);">${pct.toFixed(1)}% used</span>
+                    <span style="color:${remaining>0?'var(--green)':'var(--red)'};">${remaining > 0 ? formatINR(remaining) + ' left' : 'LIMIT REACHED'}</span>
+                </div>
+            `;
+        } else {
+            document.getElementById('monthlyStatus').innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔓</div><p>No monthly limit set</p></div>';
+        }
+    }
+
+    async function saveLimits() {
+        const daily = document.getElementById('dailyLimitInput').value;
+        const monthly = document.getElementById('monthlyLimitInput').value;
+
+        const res = await fetch('/api/limits', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                daily_limit: daily ? parseFloat(daily) : null,
+                monthly_limit: monthly ? parseFloat(monthly) : null
+            })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Limits saved successfully!', 'success');
+            loadLimits();
+        } else {
+            showAlert(data.error, 'error');
+        }
+    }
+
+    async function clearLimits() {
+        if (!confirm('Remove all spending limits?')) return;
+        document.getElementById('dailyLimitInput').value = '';
+        document.getElementById('monthlyLimitInput').value = '';
+        await fetch('/api/limits', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ daily_limit: null, monthly_limit: null })
+        });
+        showAlert('All limits cleared!', 'success');
+        loadLimits();
+    }
+
+    loadLimits();
+</script>
+{% endblock %}
