@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% set active_page = "credited" %}
+{% block title %}Credited — ExpenseX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title" style="color:var(--green);">↑ Credited</div>
+    <div class="page-subtitle">// Money coming into your pocket</div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Stats -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+    <div class="stat-card green">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Credited</div>
+        <div class="stat-value green" id="totalCredit">₹0.00</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon">📅</div>
+        <div class="stat-label">This Month</div>
+        <div class="stat-value yellow" id="monthCredit">₹0.00</div>
+    </div>
+    <div class="stat-card cyan">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Total Entries</div>
+        <div class="stat-value cyan" id="creditCount">0</div>
+    </div>
+    <div class="stat-card accent">
+        <div class="stat-icon">⚖️</div>
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value accent" id="netBal">₹0.00</div>
+    </div>
+</div>
+
+<!-- Category breakdown -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+    <div class="card">
+        <div class="card-title">Income Sources</div>
+        <div id="catBreakdown">
+            <div class="empty-state"><div class="empty-state-icon">📊</div><p>No data yet</p></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">Top Income Sources</div>
+        <div id="topCats"></div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="card">
+    <div class="card-title">All Credit Transactions</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Action</th></tr>
+            </thead>
+            <tbody id="creditBody"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function load() {
+        const [txRes, sumRes, catRes] = await Promise.all([
+            fetch('/api/transactions'),
+            fetch('/api/summary'),
+            fetch('/api/category-breakdown?type=credit')
+        ]);
+        const txns = await txRes.json();
+        const sum = await sumRes.json();
+        const cats = await catRes.json();
+
+        const credits = txns.filter(t => t.type === 'credit');
+
+        document.getElementById('totalCredit').textContent = formatINR(sum.total_credit);
+        document.getElementById('monthCredit').textContent = formatINR(sum.monthly_credit);
+        document.getElementById('creditCount').textContent = credits.length;
+        document.getElementById('netBal').textContent = formatINR(sum.balance);
+        document.getElementById('netBal').className = 'stat-value ' + (sum.balance >= 0 ? 'green' : 'red');
+
+        if (cats.length > 0) {
+            const maxCat = cats[0].total;
+            document.getElementById('catBreakdown').innerHTML = cats.map(c => `
+                <div style="margin-bottom:14px;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px;">
+                        <span>${c.category}</span>
+                        <span style="font-family:var(--mono);color:var(--green);">${formatINR(c.total)}</span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar safe" style="width:${(c.total/maxCat*100).toFixed(1)}%"></div>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">${c.count} transaction${c.count!==1?'s':''}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('topCats').innerHTML = cats.slice(0, 5).map((c, i) => `
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+                    <div style="width:28px;height:28px;border-radius:6px;background:rgba(34,201,122,0.12);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--green);font-family:var(--mono);">${i+1}</div>
+                    <div style="flex:1;font-size:14px;">${c.category}</div>
+                    <div style="font-family:var(--mono);font-weight:700;color:var(--green);font-size:14px;">${formatINR(c.total)}</div>
+                </div>
+            `).join('');
+        } else {
+            document.getElementById('catBreakdown').innerHTML = '<div class="empty-state"><div class="empty-state-icon">💰</div><p>No credit data yet</p></div>';
+            document.getElementById('topCats').innerHTML = '<div class="empty-state"><p>No data yet</p></div>';
+        }
+
+        const body = document.getElementById('creditBody');
+        if (credits.length === 0) {
+            body.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-state-icon">💰</div><p>No credit transactions yet</p></div></td></tr>`;
+            return;
+        }
+        body.innerHTML = credits.map((t, i) => `
+            <tr>
+                <td style="color:var(--text-dim);font-family:var(--mono);font-size:12px;">${i+1}</td>
+                <td style="font-family:var(--mono);font-size:12px;">${formatDate(t.date)}</td>
+                <td><span class="cat-badge">${t.category}</span></td>
+                <td>${t.description}</td>
+                <td style="font-family:var(--mono);font-weight:700;color:var(--green);">+${formatINR(t.amount)}</td>
+                <td><button class="btn btn-danger" onclick="deleteTx(${t.id})">Delete</button></td>
+            </tr>
+        `).join('');
+    }
+
+    async function deleteTx(id) {
+        if (!confirm('Delete?')) return;
+        await fetch('/api/transactions/' + id, { method: 'DELETE' });
+        showAlert('Deleted!', 'success');
+        load();
+    }
+
+    load();
+</script>
+{% endblock %}
